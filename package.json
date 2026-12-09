@@ -1,0 +1,13 @@
+{
+  "name": "table-loyalty-backend",
+  "version": "1.0.0",
+  "description": "QR sign-up, AI menu, review routing and birthday messages for restaurants. No dependencies.",
+  "main": "server.js",
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "seed": "node --no-warnings seed.js",
+    "test": "node --no-warnings test.js"
+  },
+  "license": "UNLICENSED"
+}

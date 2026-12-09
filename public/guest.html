@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Welcome</title>
+<style>
+:root{--bg:#f4f6f3;--panel:#fff;--ink:#14231b;--mute:#5c6b62;--line:#dbe3dc;--green:#12503a;--soft:#e3f0e8;--pepper:#d2391f;--gold:#e8a317}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1612;--panel:#16211b;--ink:#e8f0ea;--mute:#98a89e;--line:#27372e;--green:#58c08e;--soft:#1b2f25;--pepper:#ff6a4f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:460px;margin:0 auto;padding:20px 16px 40px}h1{font-size:26px;margin:8px 0}h2{margin:0 0 6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:600;font-size:14px;margin-top:10px}input,select,textarea{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);margin-top:4px}
+.row{display:flex;gap:8px}.btn{display:block;width:100%;text-align:center;text-decoration:none;background:var(--pepper);color:#fff;border:0;border-radius:10px;padding:13px;font:inherit;font-weight:700;margin-top:14px;cursor:pointer}
+.btn.sec{background:var(--soft);color:var(--green)}.err{color:var(--pepper);font-size:14px;min-height:20px;margin-top:8px}.mute{color:var(--mute)}
+.chk{display:flex;gap:8px;font-size:13px;color:var(--mute);margin-top:12px;font-weight:400}.chk input{width:auto;margin-top:3px}
+.coupon{border:2px dashed var(--green);border-radius:12px;padding:14px;background:var(--soft)}.coupon b{font-size:20px;display:block}
+.mi{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.mi small{display:block;color:var(--mute)}.cat{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--mute);margin-top:10px}
+.msg{padding:9px 12px;border-radius:14px;margin:8px 0;white-space:pre-wrap;max-width:90%}.u{background:var(--green);color:#fff;margin-left:auto}.a{background:var(--bg);border:1px solid var(--line)}
+.chips button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:99px;padding:6px 11px;margin:3px 3px 0 0;font:inherit;font-size:13px}
+.stars button{border:0;background:none;font-size:38px;color:var(--line);cursor:pointer}.stars button.on{color:var(--gold)}.stars{text-align:center}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1 id="title">Welcome</h1>
+
+<section id="s-form" class="card">
+  <h2>Claim your birthday reward</h2><p class="mute" id="rewardLine"></p>
+  <label for="name">Name</label><input id="name" autocomplete="name">
+  <label for="phone">Phone (WhatsApp)</label><input id="phone" type="tel" inputmode="tel" placeholder="0803 000 0000" autocomplete="tel">
+  <label for="email">Email</label><input id="email" type="email" autocomplete="email">
+  <label>Birthday</label>
+  <div class="row"><select id="day" aria-label="Day"></select><select id="month" aria-label="Month"></select></div>
+  <label class="chk" for="consent"><input type="checkbox" id="consent"><span id="consentText"></span></label>
+  <div class="err" id="formErr" role="alert"></div>
+  <button class="btn" id="go">Get my reward</button>
+</section>
+
+<section id="s-main" hidden>
+  <div class="card coupon"><span class="mute">Your birthday reward</span><b id="cReward"></b><span class="mute" id="cDates"></span></div>
+  <div class="card"><div class="row"><button class="btn sec" id="tabMenu" style="margin:0">Menu</button><button class="btn sec" id="tabAsk" style="margin:0">Ask AI</button></div>
+    <div id="menu"></div>
+    <div id="ask" hidden><div id="chat"></div><div class="chips" id="chips"></div>
+      <div class="row" style="margin-top:10px"><input id="q" placeholder="Ask about the menu" aria-label="Ask about the menu" style="margin:0"><button class="btn" id="send" style="width:auto;margin:0;padding:0 18px">Send</button></div></div>
+  </div>
+  <button class="btn sec" id="rate">Done? Rate your visit</button>
+</section>
+
+<section id="s-rate" class="card" hidden>
+  <h2>How was your experience?</h2><div class="stars" id="stars"></div><div id="rArea"></div>
+</section>
+<section id="s-done" class="card" hidden><h2>Thank you</h2><p class="mute">We will message you before your birthday.</p></section>
+
+<script>
+var slug=location.pathname.split('/').pop(),info=null,guestId=null,stars=0;
+var $=function(i){return document.getElementById(i)};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function api(p,body){return fetch('/api/r/'+slug+p,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:undefined).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Something went wrong');return d})})}
+function show(id){['s-form','s-main','s-rate','s-done'].forEach(function(s){$(s).hidden=(s!==id)})}
+function fmt(iso){return new Date(iso+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})}
+var MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+for(var i=1;i<=31;i++){var o=el('option',null,i);o.value=i;$('day').appendChild(o)}
+MONTHS.forEach(function(m,i){var o=el('option',null,m);o.value=i+1;$('month').appendChild(o)});
+api('').then(function(d){info=d;document.title=d.name;$('title').textContent='Welcome to '+d.name;$('rewardLine').textContent=d.reward+' for your birthday. Four quick details.';
+  $('consentText').textContent='I agree that '+d.name+' may message me about my birthday reward and offers. I can reply STOP at any time.';renderMenu()}).catch(function(e){$('title').textContent='Restaurant not found'; $('s-form').hidden=true});
+function renderMenu(){var box=$('menu');box.textContent='';var last='';info.menu.forEach(function(m){if(m.cat!==last){box.appendChild(el('div','cat',m.cat.toUpperCase()));last=m.cat}var r=el('div','mi'),l=el('div');l.appendChild(el('b',null,m.name));l.appendChild(el('small',null,m.desc));r.appendChild(l);r.appendChild(el('b',null,'₦'+Number(m.price).toLocaleString('en-NG')));box.appendChild(r)})}
+$('go').onclick=function(){$('formErr').textContent='';$('go').disabled=true;
+  api('/signup',{name:$('name').value,phone:$('phone').value,email:$('email').value,day:$('day').value,month:$('month').value,consent:$('consent').checked}).then(function(d){
+    guestId=d.guestId;$('cReward').textContent=d.reward;$('cDates').textContent='Valid '+fmt(d.validFrom)+' to '+fmt(d.validTo)+'. Show the message we send to your server.';show('s-main');chat('a','Hi '+$('name').value.split(' ')[0]+'! Ask me anything about the menu: spice, allergens, vegetarian options, prices.')
+  }).catch(function(e){$('formErr').textContent=e.message}).then(function(){$('go').disabled=false})};
+$('tabMenu').onclick=function(){$('menu').hidden=false;$('ask').hidden=true};
+$('tabAsk').onclick=function(){$('menu').hidden=true;$('ask').hidden=false};
+['What is vegetarian?','Does the suya have groundnut?','Anything not spicy under ₦6,000?'].forEach(function(q){var b=el('button',null,q);b.onclick=function(){ask(q)};$('chips').appendChild(b)});
+function chat(r,t){var m=el('div','msg '+r,t);$('chat').appendChild(m);m.scrollIntoView({block:'nearest'});return m}
+function ask(q){chat('u',q);var w=chat('a','Checking the menu...');$('q').value='';api('/ask',{question:q}).then(function(d){w.textContent=d.answer}).catch(function(e){w.textContent=e.message})}
+$('send').onclick=function(){if($('q').value.trim())ask($('q').value.trim())};$('q').onkeydown=function(e){if(e.key==='Enter'&&$('q').value.trim())ask($('q').value.trim())};
+$('rate').onclick=function(){show('s-rate')};
+for(var s=1;s<=5;s++)(function(s){var b=el('button',null,'★');b.setAttribute('aria-label',s+' stars');b.onclick=function(){stars=s;[].forEach.call($('stars').children,function(x,j){x.className=j<s?'on':''});rArea()};$('stars').appendChild(b)})(s);
+function rArea(){var a=$('rArea');a.textContent='';
+  if(stars>=4){a.appendChild(el('p','mute','Glad you enjoyed it. A Google review helps others find us.'));var b=el('button','btn','Leave a Google review');b.onclick=function(){api('/review',{stars:stars,guestId:guestId}).then(function(d){if(d.url)window.open(d.url,'_blank','noopener');show('s-done')})};a.appendChild(b)}
+  else{a.appendChild(el('p','mute','Sorry we missed the mark. Tell the manager directly:'));var t=el('textarea');t.rows=3;a.appendChild(t);var b2=el('button','btn','Send to manager');b2.onclick=function(){api('/review',{stars:stars,guestId:guestId,note:t.value}).then(function(){show('s-done')})};a.appendChild(b2)}}
+</script></main></body></html>

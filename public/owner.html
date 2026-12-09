@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Owner dashboard</title>
+<style>
+:root{--bg:#f4f6f3;--panel:#fff;--ink:#14231b;--mute:#5c6b62;--line:#dbe3dc;--green:#12503a;--soft:#e3f0e8;--pepper:#d2391f;--ok:#1b7f4b;--warn:#b86e00}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1612;--panel:#16211b;--ink:#e8f0ea;--mute:#98a89e;--line:#27372e;--green:#58c08e;--soft:#1b2f25;--pepper:#ff6a4f;--ok:#5fd49a;--warn:#f0b73d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:18px 16px 50px}h1{font-size:24px;margin:0}h3{margin:0 0 8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}.grid{display:grid;gap:14px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:14px 0}.stat b{font-size:28px;display:block}.stat span{color:var(--mute);font-size:13px}
+.two{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}@media(max-width:860px){.two{grid-template-columns:1fr}}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th{font-size:12px;text-align:left;color:var(--mute);padding:6px 8px;border-bottom:1px solid var(--line)}td{padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.pill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--green)}.pill.sent{color:var(--ok)}.pill.pending{color:var(--warn)}.pill.skipped{color:var(--mute)}
+.bubble{background:var(--soft);border-radius:12px 12px 12px 3px;padding:9px 12px;margin:4px 0 12px;white-space:pre-wrap;font-size:14px}.mute{color:var(--mute)}
+button,input{font:inherit}.btn{background:var(--pepper);color:#fff;border:0;border-radius:9px;padding:9px 14px;font-weight:700;cursor:pointer}input{padding:9px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);width:100%}
+#qr{background:#fff;display:inline-block;padding:8px;border-radius:8px}[hidden]{display:none!important}
+</style></head><body><main>
+<section id="login" class="card" style="max-width:420px;margin:60px auto"><h1>Owner dashboard</h1><p class="mute">Enter your owner key.</p><input id="key" type="password" autocomplete="current-password" aria-label="Owner key"><p id="lerr" style="color:var(--pepper)"></p><button class="btn" id="enter">Open</button></section>
+<section id="app" hidden>
+  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center"><h1 id="rname"></h1><div><span class="pill" id="live">Live, updates every 5 seconds</span> <button class="btn" id="run">Send due messages now</button></div></div>
+  <div class="grid stats" id="stats"></div>
+  <div class="grid two">
+    <div class="card"><h3>Guests</h3><div class="tw"><table><thead><tr><th>Name</th><th>Phone</th><th>Birthday</th><th>Days to go</th><th>Next message</th></tr></thead><tbody id="gbody"></tbody></table></div></div>
+    <div class="card"><h3>Table QR code</h3><div id="qr"></div><p class="mute" id="qurl" style="word-break:break-all"></p><p class="mute" style="font-size:13px">Print this and put it on every table or on the bill.</p><div id="fb"></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Message log</h3><div class="tw"><table><thead><tr><th>Guest</th><th>Type</th><th>Due</th><th>Status</th><th>Message</th></tr></thead><tbody id="mbody"></tbody></table></div></div>
+</section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+var slug=location.pathname.split('/').pop(),KEY=null,qrDone=false;var $=function(i){return document.getElementById(i)};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function api(p,body){return fetch('/api/owner/'+slug+p,{method:body?'POST':'GET',headers:{authorization:'Bearer '+KEY,'content-type':'application/json'},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Error');return d})})}
+function fmt(iso){return new Date(iso+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})}
+function td(t){return el('td',null,t)}
+function refresh(){api('/summary').then(function(d){$('login').hidden=true;$('app').hidden=false;$('rname').textContent=d.restaurant.name;
+  var s=$('stats');s.textContent='';[[d.stats.guests,'Guests captured'],[d.stats.birthdaysIn14,'Birthdays in 14 days'],[d.stats.messagesSent,'Messages sent'],[d.stats.toGoogle,'Sent to Google reviews'],[d.stats.avgRating==null?'-':d.stats.avgRating,'Average rating']].forEach(function(x){var c=el('div','card stat');c.appendChild(el('b',null,x[0]));c.appendChild(el('span',null,x[1]));s.appendChild(c)});
+  var g=$('gbody');g.textContent='';d.guests.slice().sort(function(a,b){return a.daysToGo-b.daysToGo}).forEach(function(x){var r=el('tr');r.appendChild(td(x.name+(x.optedOut?' (opted out)':'')));r.appendChild(td(x.phone));r.appendChild(td(fmt(x.birthday)));r.appendChild(td(x.daysToGo===0?'Today':x.daysToGo+' days'));r.appendChild(td(x.next?x.next.kind+', '+fmt(x.next.scheduled_for):'-'));g.appendChild(r)});
+  var m=$('mbody');m.textContent='';d.messages.forEach(function(x){var r=el('tr');r.appendChild(td(x.name));r.appendChild(td(x.kind));r.appendChild(td(fmt(x.scheduled_for)));var c=el('td');c.appendChild(el('span','pill '+x.status,x.status+(x.error?' ('+x.error+')':'')));r.appendChild(c);var b=td(x.body);b.style.whiteSpace='normal';b.style.minWidth='260px';r.appendChild(b);m.appendChild(r)});
+  var f=$('fb');f.textContent='';if(d.feedback.length){f.appendChild(el('h3',null,'Private feedback'));d.feedback.forEach(function(x){f.appendChild(el('div','bubble',x.stars+' stars: '+x.note))})}
+  var url=location.origin+'/r/'+slug;$('qurl').textContent=url;if(!qrDone&&window.QRCode){new QRCode($('qr'),{text:url,width:150,height:150});qrDone=true}
+}).catch(function(e){$('lerr').textContent=e.message;$('login').hidden=false;$('app').hidden=true})}
+$('enter').onclick=function(){KEY=$('key').value.trim();try{sessionStorage.setItem('k:'+slug,KEY)}catch(e){}refresh();setInterval(refresh,5000)};
+$('run').onclick=function(){api('/run',{}).then(refresh)};
+try{var k=sessionStorage.getItem('k:'+slug);if(k){KEY=k;refresh();setInterval(refresh,5000)}}catch(e){}
+</script></main></body></html>
