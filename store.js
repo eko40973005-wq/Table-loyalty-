@@ -2,7 +2,9 @@
 const { DatabaseSync } = require('node:sqlite');
 const crypto = require('node:crypto');
 
-const db = new DatabaseSync(process.env.DB_FILE || './data.db');
+const dbFile = process.env.DB_FILE || './data.db';
+try { require('node:fs').mkdirSync(require('node:path').dirname(dbFile), { recursive: true }); } catch {}
+const db = new DatabaseSync(dbFile);
 db.exec(`
 PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS restaurants(

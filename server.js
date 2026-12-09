@@ -113,6 +113,13 @@ const server = http.createServer((req, res) => {
   route(req, res).catch((e) => { if (!e.status) console.error(e); send(res, e.status || 500, { error: e.status ? e.message : 'Server error' }); });
 });
 if (require.main === module) {
+  // One-time setup: if BOOTSTRAP_RESTAURANT="Name|Area" is set and no restaurant exists yet, create it and print its links and owner key.
+  if (process.env.BOOTSTRAP_RESTAURANT && !S.db.prepare('SELECT 1 FROM restaurants LIMIT 1').get()) {
+    const [bn, ba] = process.env.BOOTSTRAP_RESTAURANT.split('|');
+    const c = S.createRestaurant({ name: bn, area: ba || '' });
+    const base = process.env.BASE_URL || `http://localhost:${PORT}`;
+    console.log(`FIRST RESTAURANT CREATED\n  guest: ${base}/r/${c.slug}\n  owner: ${base}/owner/${c.slug}\n  ownerKey: ${c.ownerKey}`);
+  }
   server.listen(PORT, () => console.log(`Listening on http://localhost:${PORT}  (messaging: ${process.env.MESSAGING || 'dry'}, AI: ${process.env.ANTHROPIC_API_KEY ? 'on' : 'fallback'})`));
   setTimeout(() => runScheduler().catch(console.error), 3000).unref();
   setInterval(() => runScheduler().catch(console.error), 15 * 60 * 1000).unref();
